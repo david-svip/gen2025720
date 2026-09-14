@@ -11,6 +11,10 @@
 <script setup lang="ts">
 const linkList = [
   {
+    url:'/combination',
+    name:'indexedDB'
+  },
+  {
     url:'/border',
     name:'多样式边框'
   },
