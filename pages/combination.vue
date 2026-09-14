@@ -10,16 +10,17 @@ import { db } from '../utils/indexedDB.ts'
 
 
 const TOTAL = 85900584
-
+const pageSize = ref(500);
+const maxPage = computed(() => {
+  return Math.ceil(TOTAL / pageSize.value);
+});
 const BATCH_SIZE = 5000
-
-
+const pageNo = ref(0);
 const currentIndex = ref(0)
-
 const running = ref(false)
-
 const complete = ref(false)
 
+const combinationDataList = ref([]);
 const currentCombination = ref([])
 
 const error = ref('')
@@ -62,7 +63,6 @@ onMounted(() => {
       numbers
     } = event.data
 
-
     // 一批完成
     if (type === 'batch') {
 
@@ -97,7 +97,6 @@ onMounted(() => {
 
       running.value = false
 
-
       await db.progress.put({
         key: 'combination',
         index
@@ -105,7 +104,6 @@ onMounted(() => {
 
       return
     }
-
 
     // 完成
     if (type === 'complete') {
@@ -129,12 +127,12 @@ onMounted(() => {
 
     // 查询结果
     if (type === 'combination') {
-
-      currentCombination.value =
-        numbers
+      currentCombination.value = numbers;
+      combinationDataList.value.push(numbers);
     }
   }
 
+  pageNo.value = 1;
 })
 
 /**
@@ -210,7 +208,6 @@ function stop() {
  * 查询指定组合
  */
 function getCombination(index) {
-
   worker.postMessage({
     type: 'get',
     index
@@ -219,129 +216,152 @@ function getCombination(index) {
 
 
 onBeforeUnmount(() => {
-
   worker.terminate()
 })
+
+const getPageData = (next) => {
+  combinationDataList.value = [];
+
+  let curr = pageNo.value;
+  if(next){
+    curr ++;
+  }else{
+    curr --;
+  }
+  if(curr < 1){
+    curr = 1;
+  }
+  if(curr > maxPage.value){
+    curr = maxPage.value;
+  }
+  pageNo.value = curr;
+}
+
+const getDataByPage = (page) => {
+  combinationDataList.value = [];
+
+  let start = 0, end = 0;
+  start = (page - 1) * pageSize.value
+  end = start + pageSize.value;
+  for(let i = start; i < end; i++){
+    getCombination(i);
+  }
+}
+
+watch(() => pageNo.value,(n) => {
+  if(isNaN(Number(pageNo.value))){
+    pageNo.value = 1;
+  }else if(pageNo.value < 1){
+    pageNo.value = 1;
+  }
+
+  let curr = Number(pageNo.value);
+  if(n < 1){
+    curr = 1;
+    return;
+  }
+  if(n > maxPage.value){
+    curr = maxPage.value;
+  }
+
+  getDataByPage(curr);
+})
+
+const maxSize = 500;
+watch(() => pageSize.value,(n) => {
+  const nN = Number(n);
+  if(!nN){
+    pageSize.value = maxSize;
+  }else if(pageSize.value > maxSize){
+    pageSize.value = maxSize;
+  }
+  pageNo.value = 1;
+  getDataByPage(pageNo.value);
+})
+
 </script>
 
 
 <template>
-
   <div class="container">
+    <h3>
+      指定组合测试
+    </h3>
+
+    <div style="display:flex;align-items:center;">
+      <button @click="getPageData(false)">上一页</button>
+      <button @click="getPageData(true)">下一页</button>
+      第<input v-model="pageNo" type="text" style="width:70px;">页、
+      <input v-model="pageSize" type="text" style="width:40px;">条/页、
+      <div>总页:{{ maxPage }}</div>
+    </div>
+
+    <div v-if="combinationDataList" style="margin-top:10px;">
+      <div v-for="(currentCombination,i) of combinationDataList" :key="i" class="combination">
+        <div class="code-b">
+          {{i+1}}、
+        </div>
+        <div>
+          {{ currentCombination.join(' - ') }}
+        </div>
+      </div>
+    </div>
 
     <h2>
       1 ~ 49 选 7
     </h2>
 
-
     <div class="info">
-
       <div>
         总组合数：
         <strong>
           {{ Number(TOTAL || 0).toLocaleString() }}
         </strong>
       </div>
-
-
       <div>
         当前进度：
         <strong>
           {{ Number(currentIndex || 0).toLocaleString() }}
         </strong>
       </div>
-
-
       <div>
         完成度：
         <strong>
           {{ progress }}%
         </strong>
       </div>
-
     </div>
 
-
     <div class="progress">
-
       <div
         class="progress-bar"
         :style="{
           width: progress + '%'
         }"
       />
-
     </div>
 
-
     <div class="buttons">
-
       <button
         :disabled="running || complete"
         @click="start"
       >
         {{ complete ? '已完成' : '开始' }}
       </button>
-
-
       <button
         :disabled="!running"
         @click="stop"
       >
         暂停
       </button>
-
     </div>
-
-
     <div
       v-if="error"
       class="error"
     >
       {{ error }}
     </div>
-
-
-    <hr>
-
-
-    <h3>
-      指定组合测试
-    </h3>
-
-
-    <button
-      @click="getCombination(0)"
-    >
-      第 1 组
-    </button>
-
-
-    <button
-      @click="getCombination(1)"
-    >
-      第 2 组
-    </button>
-
-
-    <button
-      @click="getCombination(TOTAL - 1)"
-    >
-      最后一组
-    </button>
-
-
-    <div
-      v-if="currentCombination && currentCombination.length"
-      class="combination"
-    >
-
-      {{ currentCombination.join(' - ') }}
-
-    </div>
-
   </div>
-
 </template>
 
 
@@ -382,9 +402,16 @@ button {
 }
 
 .combination {
-  margin-top: 20px;
-  font-size: 24px;
-  font-weight: bold;
+  height:34px;
+  border-bottom: 1px solid;
+  display:flex;
+  align-items:center;
+  color:#a28d8d;
+  background-color:#221c1c;
+  .code-b{
+    width:60px;
+    text-align:right;
+  }
 }
 
 .error {
