@@ -10,6 +10,7 @@ import { db } from '../utils/indexedDB.ts'
 
 
 const TOTAL = 85900584
+const maxPageSize = 500;
 const pageSize = ref(500);
 const maxPage = computed(() => {
   return Math.ceil(TOTAL / pageSize.value);
@@ -267,13 +268,13 @@ watch(() => pageNo.value,(n) => {
   getDataByPage(curr);
 })
 
-const maxSize = 500;
+
 watch(() => pageSize.value,(n) => {
   const nN = Number(n);
   if(!nN){
-    pageSize.value = maxSize;
-  }else if(pageSize.value > maxSize){
-    pageSize.value = maxSize;
+    pageSize.value = maxPageSize;
+  }else if(pageSize.value > maxPageSize){
+    pageSize.value = maxPageSize;
   }
   pageNo.value = 1;
   getDataByPage(pageNo.value);
@@ -284,19 +285,19 @@ watch(() => pageSize.value,(n) => {
 
 <template>
   <div class="container">
-    <h3>
-      指定组合测试
-    </h3>
-
+    <h2>
+      1 ~ 49 选 7
+    </h2>
     <div style="display:flex;align-items:center;">
       <button @click="getPageData(false)">上一页</button>
       <button @click="getPageData(true)">下一页</button>
       第<input v-model="pageNo" type="text" style="width:70px;">页、
       <input v-model="pageSize" type="text" style="width:40px;">条/页、
-      <div>总页:{{ maxPage }}</div>
+      <div>总页:{{ Number(maxPage || 0).toLocaleString() }}</div>、
+      总数:{{ Number(TOTAL || 0).toLocaleString() }}
     </div>
 
-    <div v-if="combinationDataList" style="margin-top:10px;">
+    <div v-if="combinationDataList" style="margin:12px 0;">
       <div v-for="(currentCombination,i) of combinationDataList" :key="i" class="combination">
         <div class="code-b">
           {{i+1}}、
@@ -306,16 +307,21 @@ watch(() => pageSize.value,(n) => {
         </div>
       </div>
     </div>
+    
+    <div style="display:flex;align-items:center;">
+      <button @click="getPageData(false)">上一页</button>
+      <button @click="getPageData(true)">下一页</button>
+      第<input v-model="pageNo" type="text" style="width:70px;">页、
+      <input v-model="pageSize" type="text" style="width:40px;">条/页、
+      <div>总页:{{ Number(maxPage || 0).toLocaleString() }}</div>、
+      总数:{{ Number(TOTAL || 0).toLocaleString() }}
+    </div>
 
-    <h2>
-      1 ~ 49 选 7
-    </h2>
-
-    <div class="info">
+    <div class="info" style="display:none;">
       <div>
-        总组合数：
+        总数：{{ Number(TOTAL || 0).toLocaleString() }}
         <strong>
-          {{ Number(TOTAL || 0).toLocaleString() }}
+          
         </strong>
       </div>
       <div>
@@ -332,7 +338,7 @@ watch(() => pageSize.value,(n) => {
       </div>
     </div>
 
-    <div class="progress">
+    <div class="progress" style="display:none;">
       <div
         class="progress-bar"
         :style="{
@@ -341,7 +347,7 @@ watch(() => pageSize.value,(n) => {
       />
     </div>
 
-    <div class="buttons">
+    <div class="buttons" style="display:none;">
       <button
         :disabled="running || complete"
         @click="start"
@@ -369,7 +375,7 @@ watch(() => pageSize.value,(n) => {
 
 .container {
   padding: 30px;
-  max-width: 700px;
+  max-width:1000px;
   margin: auto;
 }
 
