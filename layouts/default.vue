@@ -6,7 +6,7 @@
       <div class="g-cover"></div>
     </div>
     -->
-    <div class="layout-header">
+    <div class="layout-header" style="display:none">
       <div>
         <span>这是一个布局头部</span>
         <span @click="goDataPage">跳转数据页</span>

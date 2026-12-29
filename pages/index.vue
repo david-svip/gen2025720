@@ -11,6 +11,10 @@
 <script setup lang="ts">
 const linkList = [
   {
+    url:'/report',
+    name:'工作报告'
+  },
+  {
     url:'/combination',
     name:'indexedDB'
   },

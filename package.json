@@ -12,10 +12,13 @@
   "dependencies": {
     "@smallwei/avue": "^3.6.2",
     "@vue/compiler-sfc": "^3.4.21",
+    "axios": "^1.23.0",
     "dexie": "^4.4.6",
+    "dotenv": "^18.0.10",
     "element-plus": "^2.9.4",
     "hls.js": "^1.5.20",
     "nuxt": "^3.15.4",
+    "p-limit": "^7.3.3",
     "pinia": "^2.3.1",
     "pinia-plugin-persistedstate": "^4.2.0",
     "three": "^0.174.0",
